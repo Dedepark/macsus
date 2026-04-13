@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MACSUS APP — Cek Status Servis</title>
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    .search-card {
+      max-width: 520px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+    }
+    .divider-or {
+      display: flex; align-items: center; gap: 12px;
+      color: var(--text-dim); font-size: 13px;
+      margin: 20px 0;
+    }
+    .divider-or::before, .divider-or::after {
+      content:''; flex:1; height:1px; background:var(--border);
+    }
+    .result-card {
+      max-width: 520px;
+      margin: 20px auto 0;
+      animation: fadeIn .4s ease;
+    }
+    .status-big {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 20px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 16px;
+    }
+    .status-icon-big { font-size: 28px; flex-shrink: 0; }
+    .status-label-big {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .mini-info { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .mini-info-item { display: block; }
+    .mini-info-label { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-dim); }
+    .mini-info-value { font-size: 14px; font-weight: 600; margin-top: 2px; }
+    .footer-note {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-top: 48px;
+      padding-bottom: 32px;
+    }
+
+    /* ── Mobile tweaks khusus halaman ini ── */
+    @media (max-width: 768px) {
+      .search-card {
+        padding: 20px 16px;
+        border-radius: var(--radius);
+        /* Hapus margin kiri-kanan kecil agar kartu mepet container */
+        max-width: 100%;
+      }
+      .status-big {
+        align-items: flex-start;
+        gap: 10px;
+        padding: 14px 16px;
+      }
+      .status-icon-big { font-size: 24px; margin-top: 2px; }
+      .status-label-big { font-size: 15px; }
+      .mini-info { gap: 8px; }
+      /* Tombol aksi di result card: full-width dan susun bawah */
+      .result-card .card > div[style*="display:flex"] {
+        flex-direction: column;
+        gap: 8px;
+      }
+      .result-card .btn-primary {
+        width: 100%;
+        justify-content: center;
+        min-height: 48px;
+      }
+      .result-card .wa-btn {
+        width: 100%;
+        justify-content: center;
+        min-height: 44px;
+        border-radius: var(--radius-sm);
+        font-size: 13px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .search-card { padding: 18px 14px; }
+      .status-label-big { font-size: 14px; }
+      .mini-info-value { font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <a class="navbar-brand" href="index.html">
+    <div class="brand-logo"><i class="fa-solid fa-laptop" style="font-size:18px;"></i></div>
+    <span class="brand-name">MAC<span>SUS</span></span>
+  </a>
+  <div class="navbar-nav">
+    <a href="index.html" class="nav-link active">Portal</a>
+    <a href="admin.html" class="nav-link">Admin</a>
+  </div>
+</nav>
+
+<!-- Hero -->
+<div class="container-sm">
+  <div class="hero">
+    <div class="hero-logo"><i class="fa-solid fa-screwdriver-wrench" style="font-size:28px;"></i></div>
+    <h1 class="hero-title">MAC<span>SUS</span> APP</h1>
+    <p class="hero-sub">Cek status servis laptop Anda secara real-time. Masukkan ID Pelanggan yang diberikan saat servis.</p>
+  </div>
+
+  <!-- Search Card -->
+  <div class="search-card">
+    <div class="section-label">Cek Status Servis</div>
+    <div class="search-box" style="max-width:100%;margin:0;">
+      <input
+        type="text"
+        id="searchInput"
+        class="search-input"
+        placeholder="Contoh: M26001"
+        maxlength="10"
+        autocomplete="off"
+        style="text-transform:uppercase;"
+      />
+      <button class="btn btn-primary" id="searchBtn">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        Cek
+      </button>
+    </div>
+    <div id="searchError" style="display:none;margin-top:10px;" class="form-error"></div>
+
+    <div class="divider-or">atau</div>
+
+    <div style="text-align:center;">
+      <p style="font-size:13px;color:var(--text-dim);margin-bottom:10px;">Jika Anda punya link langsung dari teknisi:</p>
+      <p style="font-size:12px;color:var(--text-dim);">Buka link tersebut di browser Anda</p>
+    </div>
+  </div>
+
+  <!-- Quick Result Preview -->
+  <div id="resultPreview" class="result-card" style="display:none;"></div>
+
+  <div class="footer-note">
+    <p>MACSUS APP — Sistem Manajemen Servis Laptop</p>
+    <p style="margin-top:4px;">Butuh bantuan? Hubungi teknisi kami via WhatsApp.</p>
+  </div>
+</div>
+
+<!-- Supabase CDN -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script>
+  const searchInput = document.getElementById('searchInput');
+  const searchBtn   = document.getElementById('searchBtn');
+  const searchError = document.getElementById('searchError');
+  const resultPrev  = document.getElementById('resultPreview');
+
+  // Auto uppercase
+  searchInput.addEventListener('input', () => {
+    searchInput.value = searchInput.value.toUpperCase();
+  });
+  searchInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') doSearch();
+  });
+  searchBtn.addEventListener('click', doSearch);
+
+  // Check URL param ?id=
+  window.addEventListener('DOMContentLoaded', () => {
+    const p = new URLSearchParams(location.search);
+    if (p.get('id')) {
+      searchInput.value = p.get('id').toUpperCase();
+      doSearch();
+    }
+  });
+
+  async function doSearch() {
+    const id = searchInput.value.trim().toUpperCase();
+    if (!id) { showError('Masukkan ID Pelanggan terlebih dahulu.'); return; }
+    if (!/^M\d{4,}/.test(id)) { showError('Format ID tidak valid. Contoh: M26001'); return; }
+
+    searchBtn.disabled = true;
+    searchBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mencari...';
+    searchError.style.display = 'none';
+    resultPrev.style.display = 'none';
+
+    try {
+      const order = await fetchFullOrder(id);
+      if (!order) {
+        showError('ID Pelanggan tidak ditemukan. Pastikan ID yang Anda masukkan sudah benar.');
+        return;
+      }
+      showPreview(order);
+    } catch(e) {
+      showError('Terjadi kesalahan. Coba lagi.');
+    } finally {
+      searchBtn.disabled = false;
+      searchBtn.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i> Cek';
+    }
+  }
+
+  function showError(msg) {
+    searchError.textContent = msg;
+    searchError.style.display = 'block';
+  }
+
+  function showPreview(order) {
+    const s = STATUS_MAP[order.status] || STATUS_MAP.PENDING;
+    const waLink = order.whatsapp
+      ? `<a href="https://wa.me/${formatWA(order.whatsapp)}" target="_blank" class="wa-btn">
+          <i class="fa-brands fa-whatsapp" style="font-size:16px;"></i>
+          Hubungi via WA
+        </a>`
+      : '';
+
+    resultPrev.innerHTML = `
+      <div class="card">
+        <div class="status-big" style="background:${s.color}15;border:1px solid ${s.color}33;">
+          <span class="status-icon-big">${s.icon}</span>
+          <div>
+            <div style="font-size:12px;color:var(--text-dim);margin-bottom:2px;">STATUS SERVIS</div>
+            <div class="status-label-big" style="color:${s.color}">${s.label.toUpperCase()}</div>
+          </div>
+        </div>
+
+        <div style="margin-bottom:6px;">
+          <span class="id-chip">${order.customer_id}</span>
+          <span style="font-size:14px;color:var(--text-sub);margin-left:10px;">${order.customer_name}</span>
+        </div>
+        <div style="font-size:16px;font-weight:700;margin-bottom:12px;">${order.device_model || '—'}</div>
+
+        <div class="mini-info">
+          <div class="mini-info-item">
+            <div class="mini-info-label">Masuk</div>
+            <div class="mini-info-value">${formatDate(order.tanggal_masuk)}</div>
+          </div>
+          <div class="mini-info-item">
+            <div class="mini-info-label">Estimasi Selesai</div>
+            <div class="mini-info-value">${formatDate(order.tanggal_selesai) || 'Belum ditentukan'}</div>
+          </div>
+          <div class="mini-info-item">
+            <div class="mini-info-label">Konsultan</div>
+            <div class="mini-info-value">${order.konsultan || '—'}</div>
+          </div>
+          <div class="mini-info-item">
+            <div class="mini-info-label">Teknisi</div>
+            <div class="mini-info-value">${order.teknisi || '—'}</div>
+          </div>
+        </div>
+
+        <hr class="divider" style="margin:16px 0;">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <a href="detail.html?id=${order.customer_id}" class="btn btn-primary" style="flex:1;justify-content:center;min-height:44px;">
+            Lihat Detail Lengkap <i class="fa-solid fa-arrow-right" style="margin-left:4px;"></i>
+          </a>
+          ${waLink}
+        </div>
+      </div>
+    `;
+    resultPrev.style.display = 'block';
+  }
+</script>
+</body>
+</html>

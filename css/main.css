@@ -1,0 +1,1275 @@
+/* =====================================================
+   MACSUS APP — Main Stylesheet
+   Dark industrial-tech aesthetic
+   ===================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+
+/* ── CSS Variables ─────────────────────────────────── */
+:root {
+  --bg:        #0D1117;
+  --surface:   #161B27;
+  --surface2:  #1E2538;
+  --surface3:  #252D42;
+  --border:    #2A3250;
+  --border2:   #3A4560;
+
+  --primary:   #4F8EF7;
+  --primary-d: #3A78E8;
+  --accent:    #F7A74F;
+  --success:   #3DBA74;
+  --warning:   #F7C74F;
+  --danger:    #F75F5F;
+  --muted:     #7A82A0;
+
+  --text:      #E8EAF6;
+  --text-sub:  #B0B8D4;
+  --text-dim:  #7A82A0;
+
+  --radius:    12px;
+  --radius-sm: 8px;
+  --radius-lg: 18px;
+  --shadow:    0 4px 24px rgba(0,0,0,.4);
+  --shadow-lg: 0 8px 48px rgba(0,0,0,.6);
+
+  --font-body: 'Plus Jakarta Sans', sans-serif;
+  --font-mono: 'Space Mono', monospace;
+}
+
+/* ── Reset ─────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  /* Prevent horizontal overflow on all pages */
+  overflow-x: hidden;
+}
+
+img { display: block; max-width: 100%; }
+a  { color: var(--primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+button { cursor: pointer; font-family: var(--font-body); }
+input, select, textarea { font-family: var(--font-body); }
+
+/* Prevent double-tap delay on touch devices */
+button, a, input, select, textarea {
+  touch-action: manipulation;
+}
+
+/* ── Scrollbar ─────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 99px; }
+
+/* ── Layout ────────────────────────────────────────── */
+.container      { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+.container-sm   { max-width: 720px;  margin: 0 auto; padding: 0 20px; }
+.container-full { width: 100%; padding: 0 20px; }
+
+/* ── Navbar ────────────────────────────────────────── */
+.navbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(12px);
+}
+.navbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+.brand-logo {
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.brand-name {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: 1px;
+}
+.brand-name span { color: var(--primary); }
+.navbar-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.nav-link {
+  color: var(--text-sub);
+  font-size: 14px;
+  font-weight: 500;
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  transition: all .2s;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+}
+.nav-link:hover, .nav-link.active {
+  background: var(--surface2);
+  color: var(--text);
+  text-decoration: none;
+}
+
+/* ── Cards ─────────────────────────────────────────── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+}
+.card-sm { padding: 16px; }
+.card-lg { padding: 32px; }
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.card-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-title .icon {
+  width: 28px;
+  height: 28px;
+  background: var(--surface2);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+}
+
+/* ── Section Label ─────────────────────────────────── */
+.section-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-bottom: 12px;
+}
+
+/* ── Buttons ───────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 20px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 600;
+  border: none;
+  transition: all .2s;
+  white-space: nowrap;
+}
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+}
+.btn-primary:hover:not(:disabled) { background: var(--primary-d); transform: translateY(-1px); }
+.btn-accent {
+  background: var(--accent);
+  color: #1A1200;
+}
+.btn-accent:hover:not(:disabled) { filter: brightness(1.1); }
+.btn-ghost {
+  background: transparent;
+  color: var(--text-sub);
+  border: 1px solid var(--border2);
+}
+.btn-ghost:hover:not(:disabled) { background: var(--surface2); color: var(--text); }
+.btn-danger {
+  background: var(--danger)22;
+  color: var(--danger);
+  border: 1px solid var(--danger)44;
+}
+.btn-danger:hover:not(:disabled) { background: var(--danger)33; }
+.btn-success {
+  background: var(--success)22;
+  color: var(--success);
+  border: 1px solid var(--success)44;
+}
+.btn-sm { padding: 6px 14px; font-size: 13px; }
+.btn-lg { padding: 14px 28px; font-size: 16px; }
+.btn-icon { padding: 8px; width: 36px; height: 36px; justify-content: center; }
+
+/* ── Form Elements ─────────────────────────────────── */
+.form-group       { margin-bottom: 18px; }
+.form-label       { display: block; font-size: 13px; font-weight: 600; color: var(--text-sub); margin-bottom: 6px; }
+.form-label.req::after { content: ' *'; color: var(--danger); }
+.form-control {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  padding: 10px 14px;
+  font-size: 14px;
+  transition: border-color .2s;
+  outline: none;
+}
+.form-control:focus    { border-color: var(--primary); }
+.form-control::placeholder { color: var(--text-dim); }
+textarea.form-control  { resize: vertical; min-height: 80px; }
+select.form-control    { cursor: pointer; }
+select.form-control option { background: var(--surface2); }
+
+.form-row { display: grid; gap: 16px; }
+.form-row.col-2 { grid-template-columns: 1fr 1fr; }
+.form-row.col-3 { grid-template-columns: 1fr 1fr 1fr; }
+
+.form-hint { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+.form-error { font-size: 12px; color: var(--danger); margin-top: 4px; }
+
+/* ── Badges ────────────────────────────────────────── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  letter-spacing: .5px;
+  white-space: nowrap;
+}
+
+/* ── Divider ───────────────────────────────────────── */
+.divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 24px 0;
+}
+
+/* ── Table ─────────────────────────────────────────── */
+.table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); }
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.table th {
+  background: var(--surface2);
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 12px 16px;
+  text-align: left;
+  white-space: nowrap;
+}
+.table td {
+  padding: 14px 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-sub);
+  vertical-align: middle;
+}
+.table tr:hover td { background: var(--surface2)80; }
+.table .mono { font-family: var(--font-mono); font-size: 13px; color: var(--primary); }
+
+/* ── ID Chip ───────────────────────────────────────── */
+.id-chip {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--primary);
+  background: var(--primary)15;
+  border: 1px solid var(--primary)30;
+  padding: 3px 10px;
+  border-radius: 6px;
+}
+
+/* ── Dynamic List Items ────────────────────────────── */
+.dynamic-list     { display: flex; flex-direction: column; gap: 8px; }
+.dynamic-item     { display: flex; align-items: center; gap: 8px; }
+.dynamic-item .form-control { flex: 1; }
+.btn-remove {
+  flex-shrink: 0;
+  width: 32px; height: 32px;
+  background: var(--danger)15;
+  border: 1px solid var(--danger)30;
+  border-radius: 6px;
+  color: var(--danger);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  transition: all .2s;
+}
+.btn-remove:hover { background: var(--danger)30; }
+
+/* ── Inspection Grid ───────────────────────────────── */
+.insp-grid       { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px,1fr)); gap: 10px; }
+.insp-item       {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.insp-name       { font-size: 13px; font-weight: 600; }
+.insp-status-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.insp-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  transition: all .15s;
+  cursor: pointer;
+  background: var(--surface3);
+  color: var(--text-dim);
+}
+.insp-btn.active-no_check  { background:#8B90A822;color:#8B90A8;border-color:#8B90A844; }
+.insp-btn.active-ok        { background:#3DBA7422;color:#3DBA74;border-color:#3DBA7444; }
+.insp-btn.active-rusak     { background:#F75F5F22;color:#F75F5F;border-color:#F75F5F44; }
+.insp-btn.active-perhatian { background:#F7C74F22;color:#F7C74F;border-color:#F7C74F44; }
+
+/* ── Photo Upload ──────────────────────────────────── */
+.photo-drop {
+  border: 2px dashed var(--border2);
+  border-radius: var(--radius);
+  padding: 32px;
+  text-align: center;
+  transition: all .2s;
+  cursor: pointer;
+  color: var(--text-dim);
+}
+.photo-drop:hover, .photo-drop.dragover {
+  border-color: var(--primary);
+  background: var(--primary)08;
+  color: var(--primary);
+}
+.photo-grid     { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px,1fr)); gap: 10px; margin-top: 14px; }
+.photo-item     { position: relative; border-radius: 8px; overflow: hidden; aspect-ratio: 4/3; background: var(--surface2); }
+.photo-item img { width: 100%; height: 100%; object-fit: cover; }
+.photo-del {
+  position: absolute; top: 6px; right: 6px;
+  background: #00000099;
+  border: none;
+  border-radius: 50%;
+  width: 26px; height: 26px;
+  color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  transition: background .2s;
+}
+.photo-del:hover { background: var(--danger); }
+
+/* ── Tabs ──────────────────────────────────────────── */
+.tabs      { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 24px; overflow-x: auto; }
+.tab-btn   {
+  padding: 12px 20px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dim);
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  transition: all .2s;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tab-btn:hover  { color: var(--text-sub); }
+.tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+.tab-pane       { display: none; }
+.tab-pane.active{ display: block; }
+
+/* ── Status Timeline ───────────────────────────────── */
+.timeline       { display: flex; flex-direction: column; gap: 0; }
+.timeline-item  { display: flex; gap: 14px; padding-bottom: 20px; position: relative; }
+.timeline-item:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 15px; top: 32px;
+  width: 2px; height: calc(100% - 12px);
+  background: var(--border);
+}
+.timeline-dot   {
+  flex-shrink: 0;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  background: var(--surface2);
+  border: 2px solid var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px;
+  margin-top: 2px;
+}
+.timeline-content { flex: 1; }
+.timeline-title  { font-size: 14px; font-weight: 600; }
+.timeline-time   { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+.timeline-note   { font-size: 13px; color: var(--text-sub); margin-top: 4px; }
+
+/* ── Hero / Portal ─────────────────────────────────── */
+.hero {
+  padding: 72px 0 48px;
+  text-align: center;
+}
+.hero-logo {
+  width: 72px; height: 72px;
+  background: linear-gradient(135deg, var(--primary)33, var(--accent)33);
+  border: 1px solid var(--primary)44;
+  border-radius: 18px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px;
+  margin: 0 auto 20px;
+}
+.hero-title {
+  font-family: var(--font-mono);
+  font-size: clamp(24px, 5vw, 36px);
+  font-weight: 700;
+  margin-bottom: 10px;
+  letter-spacing: 2px;
+}
+.hero-title span { color: var(--primary); }
+.hero-sub {
+  font-size: 15px;
+  color: var(--text-sub);
+  max-width: 480px;
+  margin: 0 auto 32px;
+}
+
+/* ── Search Box ────────────────────────────────────── */
+.search-box {
+  display: flex;
+  gap: 10px;
+  max-width: 500px;
+  margin: 0 auto;
+}
+.search-input {
+  flex: 1;
+  background: var(--surface);
+  border: 1.5px solid var(--border2);
+  border-radius: var(--radius-sm);
+  padding: 13px 18px;
+  font-size: 15px;
+  font-family: var(--font-mono);
+  color: var(--text);
+  outline: none;
+  letter-spacing: 1px;
+  transition: border-color .2s;
+}
+.search-input:focus { border-color: var(--primary); }
+.search-input::placeholder { color: var(--text-dim); font-size: 13px; letter-spacing: 0; }
+
+/* ── Detail Page ───────────────────────────────────── */
+.detail-header {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  margin-bottom: 20px;
+}
+.detail-meta    { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+.detail-device  { font-size: 20px; font-weight: 700; }
+.detail-id      { font-family: var(--font-mono); color: var(--primary); font-size: 14px; }
+
+.info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px,1fr)); gap: 14px; }
+.info-item      { display: block; }
+.info-label     { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 4px; }
+.info-value     { font-size: 14px; font-weight: 600; color: var(--text); }
+
+.problem-list, .solution-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.problem-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  font-size: 14px; color: var(--text-sub);
+}
+.problem-item::before { content: '❗'; flex-shrink: 0; }
+.solution-item {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding: 12px 14px;
+  background: var(--surface2);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+}
+.solution-name  { font-weight: 600; }
+.solution-price { font-family: var(--font-mono); color: var(--accent); font-size: 13px; white-space: nowrap; }
+
+.kelengkapan-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px,1fr)); gap: 10px; }
+
+.kl-item {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+}
+.kl-label { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 6px; }
+.kl-value { font-size: 14px; font-weight: 600; }
+.kl-sub   { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+
+/* ── Admin Dashboard ───────────────────────────────── */
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 24px 0 20px;
+}
+.page-title    { font-size: 22px; font-weight: 700; }
+.page-title span { color: var(--primary); }
+
+.filter-row    { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 20px; }
+.filter-row .form-control { width: auto; }
+
+.stat-row   { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px,1fr)); gap: 14px; margin-bottom: 24px; }
+.stat-card  {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+}
+.stat-num   { font-size: 28px; font-weight: 700; font-family: var(--font-mono); }
+.stat-label { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+
+/* ── Loading ───────────────────────────────────────── */
+.spinner {
+  width: 40px; height: 40px;
+  border: 3px solid var(--border2);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+  margin: 40px auto;
+}
+.loading-center { text-align: center; padding: 60px 20px; color: var(--text-dim); }
+
+/* ── Empty State ───────────────────────────────────── */
+.empty-state { text-align: center; padding: 60px 20px; }
+.empty-icon  { font-size: 48px; margin-bottom: 16px; opacity: .4; }
+.empty-title { font-size: 18px; font-weight: 600; margin-bottom: 8px; color: var(--text-sub); }
+.empty-sub   { font-size: 14px; color: var(--text-dim); }
+
+/* ── Photo Lightbox ────────────────────────────────── */
+.lightbox {
+  display: none;
+  position: fixed; inset: 0;
+  background: #000000dd;
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+.lightbox.open   { display: flex; }
+.lightbox img    { max-width: 90vw; max-height: 90vh; border-radius: 8px; }
+.lightbox-close  {
+  position: absolute; top: 20px; right: 20px;
+  background: none; border: none; color: #fff;
+  font-size: 28px; cursor: pointer;
+}
+
+/* ── WA Button ─────────────────────────────────────── */
+.wa-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #25D36622;
+  color: #25D366;
+  border: 1px solid #25D36644;
+  padding: 8px 16px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all .2s;
+}
+.wa-btn:hover { background: #25D36633; text-decoration: none; }
+
+/* ── Toast animation ───────────────────────────────── */
+@keyframes toastIn  { from { transform: translateX(20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes toastOut { from { opacity: 1; } to { opacity: 0; transform: translateX(20px); } }
+@keyframes spin     { to { transform: rotate(360deg); } }
+@keyframes fadeIn   { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+.fade-in { animation: fadeIn .4s ease; }
+
+
+/* ── Two-col grid utility ───────────────────────────── */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+/* ── Solution form row ──────────────────────────────── */
+.sol-item { align-items: flex-start !important; }
+.sol-fields { flex: 1; display: flex; gap: 8px; flex-wrap: wrap; }
+.sol-fields .sol-name   { flex: 2; min-width: 160px; }
+.sol-fields .sol-detail { flex: 2; min-width: 120px; }
+.sol-fields .sol-harga  { flex: 0 0 150px; width: 150px; }
+
+/* ═══════════════════════════════════════════════════════
+   RESPONSIVE — MOBILE (≤ 768px)
+   Semua perubahan di sini TIDAK mengubah tampilan desktop
+   ═══════════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+
+  /* ── Layout & Spacing ────────────────────────────── */
+  .container, .container-sm, .container-full { padding: 0 16px; }
+
+  /* ── Navbar ──────────────────────────────────────── */
+  .navbar {
+    padding: 0 16px;
+    height: 56px;
+    /* Prevent nav items from wrapping/overflowing */
+    gap: 8px;
+  }
+  .brand-logo {
+    width: 32px;
+    height: 32px;
+    font-size: 15px;
+    border-radius: 7px;
+  }
+  .brand-name {
+    font-size: 13px;
+    letter-spacing: 0.5px;
+  }
+  .navbar-nav {
+    gap: 6px;
+    /* Shrink-proof: allow nav items to shrink, but not wrap */
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+  .nav-link {
+    padding: 6px 10px;
+    font-size: 13px;
+    min-height: 40px;
+  }
+  /* Admin label tidak perlu tampil di mobile — hemat ruang */
+  .navbar-admin-label { display: none; }
+  /* Admin nav buttons (+ Order Baru, Logout) */
+  .navbar-nav .btn-sm {
+    padding: 7px 12px;
+    font-size: 12px;
+    min-height: 36px;
+  }
+
+  /* ── Touch Targets ───────────────────────────────── */
+  /* Semua input/select minimal 44px tinggi (WCAG AA) */
+  .form-control {
+    min-height: 44px;
+    padding: 11px 14px;
+    /* Font-size 16px mencegah auto-zoom di iOS Safari */
+    font-size: 16px;
+  }
+  /* Select khusus: tambah sedikit padding kanan untuk arrow */
+  select.form-control { padding-right: 36px; }
+  /* Textarea tetap lebih kecil (sudah punya height sendiri) */
+  textarea.form-control {
+    min-height: 80px;
+    font-size: 14px;
+  }
+
+  /* Semua tombol utama minimal 44px tinggi */
+  .btn {
+    min-height: 44px;
+    padding: 11px 20px;
+  }
+  .btn-sm {
+    min-height: 40px;
+    padding: 9px 14px;
+    font-size: 13px;
+  }
+  .btn-lg {
+    min-height: 50px;
+    padding: 14px 28px;
+  }
+  /* Icon buttons: 44x44 untuk jari */
+  .btn-icon {
+    width: 44px;
+    height: 44px;
+    padding: 10px;
+    font-size: 16px;
+    border-radius: var(--radius-sm);
+  }
+  /* Remove button di dynamic list */
+  .btn-remove {
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  /* Inspection toggle buttons: lebih besar untuk jari */
+  .insp-btn {
+    padding: 7px 11px;
+    font-size: 12px;
+    min-height: 36px;
+    border-radius: 7px;
+  }
+  /* Delete photo button lebih besar di mobile */
+  .photo-del {
+    width: 34px;
+    height: 34px;
+    font-size: 16px;
+    top: 8px;
+    right: 8px;
+  }
+
+  /* ── Typography ──────────────────────────────────── */
+  /* Judul halaman proporsional */
+  .page-title { font-size: 18px; }
+  /* Teks paragraf minimal 14px (sudah oke di body global) */
+
+  /* ── Hero Section ────────────────────────────────── */
+  .hero { padding: 36px 0 24px; }
+  .hero-logo {
+    width: 56px;
+    height: 56px;
+    font-size: 24px;
+    border-radius: 14px;
+  }
+  .hero-sub { font-size: 14px; margin-bottom: 24px; line-height: 1.7; }
+
+  /* ── Cards ───────────────────────────────────────── */
+  .card { padding: 16px; border-radius: var(--radius); }
+  .card-lg { padding: 20px; }
+  .card-sm { padding: 12px; }
+  .detail-header {
+    padding: 16px;
+    border-radius: var(--radius);
+    margin-bottom: 16px;
+  }
+
+  /* ── Search Box (index.html) ─────────────────────── */
+  .search-box {
+    flex-direction: column;
+    gap: 10px;
+    max-width: 100%;
+  }
+  .search-box .btn {
+    width: 100%;
+    justify-content: center;
+    min-height: 48px;
+    font-size: 15px;
+  }
+  .search-input {
+    width: 100%;
+    min-height: 48px;
+    /* Cegah zoom iOS */
+    font-size: 16px;
+    padding: 12px 16px;
+    border-radius: var(--radius-sm);
+  }
+
+  /* ── Forms ───────────────────────────────────────── */
+  /* Multi-column form rows → single column */
+  .form-row.col-2,
+  .form-row.col-3 { grid-template-columns: 1fr; gap: 0; }
+  .form-group { margin-bottom: 14px; }
+  .form-label { font-size: 12px; margin-bottom: 5px; }
+
+  /* ── Page Header ─────────────────────────────────── */
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 16px 0 14px;
+  }
+  /* CTA button full-width di header */
+  .page-header > .btn {
+    width: 100%;
+    justify-content: center;
+    min-height: 48px;
+  }
+
+  /* ── Stats Grid ──────────────────────────────────── */
+  .stat-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .stat-card {
+    padding: 14px 14px;
+    border-radius: var(--radius-sm);
+  }
+  .stat-num   { font-size: 22px; }
+  .stat-label { font-size: 11px; margin-top: 3px; }
+
+  /* ── Filter Row ──────────────────────────────────── */
+  .filter-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .filter-row .form-control { width: 100% !important; }
+  .filter-row > .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* ═══════════════════════════════════════════════════
+     TABLE → CARD LAYOUT (tanpa horizontal scroll)
+     ═══════════════════════════════════════════════════ */
+  .table-wrap {
+    border: none;
+    background: transparent;
+    overflow: visible;
+    border-radius: 0;
+  }
+  .table          { display: block; }
+  .table thead    { display: none; }
+  .table tbody    { display: flex; flex-direction: column; gap: 10px; }
+
+  .table tbody tr {
+    display: block;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    transition: border-color .2s;
+    box-shadow: var(--shadow);
+  }
+  .table tbody tr:hover { border-color: var(--border2); }
+  .table tbody tr:hover td { background: transparent; }
+
+  .table tbody td {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 0;
+    border: none;
+    font-size: 13px;
+    width: 100%;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+    max-width: unset;
+  }
+  .table tbody td[data-label]::before {
+    content: attr(data-label);
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    min-width: 72px;
+    flex-shrink: 0;
+  }
+  /* Baris ID jadi header card */
+  .table tbody td[data-label="ID"] {
+    padding-bottom: 10px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .table tbody td[data-label="ID"]::before { display: none; }
+  /* Sembunyikan kolom sekunder agar card tidak terlalu panjang */
+  .table tbody td[data-label="Masuk"],
+  .table tbody td[data-label="Teknisi"] { display: none; }
+  /* Perangkat bisa wrap */
+  .table tbody td[data-label="Perangkat"] { align-items: flex-start; }
+  /* Aksi jadi footer card */
+  .table tbody td[data-label="Aksi"] {
+    justify-content: flex-end;
+    padding-top: 10px;
+    margin-top: 6px;
+    border-top: 1px solid var(--border);
+    gap: 8px;
+  }
+  .table tbody td[data-label="Aksi"]::before { display: none; }
+  /* ════════════════════════════════════════════════ */
+
+  /* ── Two-column Grid ─────────────────────────────── */
+  .two-col { grid-template-columns: 1fr; gap: 16px; }
+
+  /* ── Solution Item (detail page) ─────────────────── */
+  /* Stack nama + harga secara vertikal agar tidak overflow */
+  .solution-item {
+    flex-direction: column;
+    gap: 6px;
+    align-items: flex-start;
+  }
+  .solution-price {
+    align-self: flex-end;
+    font-size: 14px;
+  }
+
+  /* ── Tabs ────────────────────────────────────────── */
+  .tabs {
+    -webkit-overflow-scrolling: touch;
+    /* Sembunyikan scrollbar tab agar rapi */
+    scrollbar-width: none;
+    padding-bottom: 0;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    padding: 11px 14px;
+    font-size: 12px;
+    min-height: 44px;
+    flex-shrink: 0;
+  }
+
+  /* ── Detail Page ─────────────────────────────────── */
+  .detail-device { font-size: 17px; line-height: 1.4; }
+  .detail-meta { gap: 8px; margin-bottom: 12px; }
+  .info-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* ── WA Buttons ──────────────────────────────────── */
+  .wa-btn {
+    flex: 1;
+    justify-content: center;
+    min-width: 120px;
+    font-size: 12px;
+    min-height: 40px;
+    padding: 9px 14px;
+  }
+
+  /* ── Solution Form Row ───────────────────────────── */
+  .sol-fields { flex-direction: column; gap: 6px; }
+  .sol-fields .sol-name,
+  .sol-fields .sol-detail,
+  .sol-fields .sol-harga {
+    flex: 1 1 100% !important;
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  /* ── Sticky Bottom Bar (admin-form) ──────────────── */
+  .sticky-bottom {
+    padding: 12px 16px;
+    /* Safe area untuk iPhone dengan home indicator */
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    gap: 10px;
+    /* Tombol berdampingan, keduanya stretch secara merata */
+    justify-content: stretch;
+  }
+  .sticky-bottom .btn {
+    flex: 1;
+    justify-content: center;
+    min-height: 48px;
+    font-size: 14px;
+  }
+
+  /* ── Photo Drop Zone ─────────────────────────────── */
+  .photo-drop {
+    padding: 24px 16px;
+    border-radius: var(--radius);
+  }
+  /* Photo grid 2 kolom di mobile */
+  .photo-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+
+  /* ── Inspection Section (form) ───────────────────── */
+  .insp-section { grid-template-columns: 1fr !important; gap: 16px; }
+
+  /* ── Inspection Grid (detail) ────────────────────── */
+  .insp-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .insp-item { padding: 10px 12px; }
+
+  /* ── Kelengkapan Grid ────────────────────────────── */
+  .kelengkapan-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .kl-item { padding: 10px 12px; }
+
+  /* ── Dynamic Items (problem/solution form) ───────── */
+  .dynamic-item { align-items: flex-start; gap: 6px; }
+
+  /* ── Toast: center-bottom on mobile ─────────────── */
+  .toast-msg {
+    bottom: 80px !important;
+    right: 16px !important;
+    left: 16px !important;
+    max-width: none !important;
+    text-align: center;
+    justify-content: center;
+  }
+
+  /* ── Timeline ────────────────────────────────────── */
+  .timeline-title { font-size: 13px; }
+  .timeline-time  { font-size: 11px; }
+  .timeline-note  { font-size: 12px; }
+
+  /* ── Lightbox close button lebih besar ───────────── */
+  .lightbox-close {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0,0,0,.5);
+    border-radius: 50%;
+    top: 16px;
+    right: 16px;
+    font-size: 22px;
+  }
+
+} /* end @media (max-width: 768px) */
+
+
+/* ═══════════════════════════════════════════════════════
+   RESPONSIVE — SMALL MOBILE (≤ 480px)
+   Refinements untuk layar yang lebih kecil
+   ═══════════════════════════════════════════════════════ */
+@media (max-width: 480px) {
+
+  /* Layout */
+  .container, .container-sm, .container-full { padding: 0 14px; }
+
+  /* Stats lebih compact */
+  .stat-num    { font-size: 20px; }
+  .stat-label  { font-size: 10px; }
+  .stat-card   { padding: 11px 12px; }
+
+  /* Tabs lebih compact */
+  .tab-btn { padding: 10px 11px; font-size: 11px; }
+
+  /* Detail device model ukuran lebih proporsional */
+  .detail-device { font-size: 15px; }
+
+  /* WA btn lebih compact */
+  .wa-btn { font-size: 11px; padding: 8px 10px; }
+
+  /* Info grid di detail: 1 kolom di layar sangat kecil */
+  .info-grid { grid-template-columns: 1fr 1fr; }
+
+  /* Navbar brand: sembunyikan nama teks jika ruang sangat sempit */
+  @supports (width: 100dvw) {
+    /* Hanya sembunyikan jika layar benar-benar mepet */
+    @media (max-width: 360px) {
+      .brand-name { display: none; }
+    }
+  }
+
+  /* Inspection & kelengkapan grid: 1 kolom */
+  .insp-grid { grid-template-columns: 1fr; }
+  .kelengkapan-grid { grid-template-columns: 1fr; }
+
+  /* Tombol di table card action row */
+  .btn-icon { width: 42px; height: 42px; }
+
+  /* Solution price lebih besar agar mudah dibaca */
+  .solution-price { font-size: 14px; font-weight: 700; }
+
+  /* Form label lebih compact */
+  .form-label { font-size: 11px; }
+
+  /* Card padding lebih hemat */
+  .card { padding: 14px; }
+
+  /* Sticky bar: pastikan tombol Simpan menonjol lebih */
+  .sticky-bottom .btn-accent {
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+} /* end @media (max-width: 480px) */
+
+
+/* ═══════════════════════════════════════════════════════
+   RESPONSIVE — BRAND NAME HIDE (≤ 360px)
+   Untuk perangkat sangat kecil
+   ═══════════════════════════════════════════════════════ */
+@media (max-width: 360px) {
+  .brand-name { display: none; }
+  .navbar { gap: 0; }
+  .navbar-nav .btn-sm { padding: 7px 10px; font-size: 11px; }
+}
+
+
+/* ═══════════════════════════════════════════════════════
+   MOBILE OVERRIDES — Page-specific inline classes
+   Class-class ini didefinisikan di <style> masing-masing
+   halaman HTML, tapi override-nya disatukan di sini
+   agar konsisten dan terpusat.
+   ═══════════════════════════════════════════════════════ */
+
+/* ── index.html ─────────────────────────────────────── */
+
+/* Search card: kurangi padding, perbaiki border-radius */
+.search-card {
+  /* Pastikan tidak ada overflow di mobile */
+  word-break: break-word;
+}
+
+/* Status bar besar di preview result */
+.status-big {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* WA button di hasil preview */
+.wa-btn svg {
+  flex-shrink: 0;
+}
+
+/* ── admin.html ─────────────────────────────────────── */
+
+/* Card login: pastikan tidak overflow di layar kecil */
+.login-card {
+  word-break: break-word;
+}
+
+/* ── admin-form.html ────────────────────────────────── */
+
+/* Form page wrapper — override via media query */
+/* .form-page, .section-card, .kelengkapan-section: default values set inline in admin-form.html */
+
+/* ─────────────────────────────────────────────────────
+   Mobile overrides untuk class-class page-specific
+   ───────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+
+  /* index.html — Search Card */
+  .search-card {
+    padding: 20px 16px;
+    border-radius: var(--radius);
+    margin: 0 0 4px;
+  }
+
+  /* index.html — Divider OR */
+  .divider-or {
+    margin: 16px 0;
+    font-size: 12px;
+  }
+
+  /* index.html — Result Card */
+  .result-card {
+    margin: 16px auto 0;
+  }
+
+  /* index.html — Status big */
+  .status-big {
+    padding: 14px 16px;
+    gap: 8px;
+  }
+  .status-icon-big { font-size: 24px; }
+  .status-label-big { font-size: 16px; }
+
+  /* index.html — Mini info grid */
+  .mini-info {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .mini-info-label { font-size: 10px; letter-spacing: 1px; }
+  .mini-info-value { font-size: 13px; }
+
+  /* index.html — Footer note */
+  .footer-note {
+    font-size: 11px;
+    margin-top: 32px;
+    padding-bottom: 24px;
+  }
+
+  /* admin.html — Login Card */
+  .login-card {
+    padding: 28px 20px;
+    border-radius: var(--radius);
+    margin: 0 4px;
+  }
+  .login-logo {
+    width: 52px;
+    height: 52px;
+    font-size: 22px;
+    border-radius: 12px;
+    margin-bottom: 16px;
+  }
+
+  /* admin.html — Delete Modal inner panel */
+  /* (menggunakan inline style, tapi kita targetkan lewat anak) */
+  #deleteModal > div {
+    border-radius: var(--radius) !important;
+    padding: 24px 20px !important;
+  }
+
+  /* admin-form.html — Form page */
+  .form-page {
+    padding: 16px 0 100px !important;
+    max-width: 100%;
+  }
+
+  /* admin-form.html — Section card */
+  .section-card {
+    padding: 16px !important;
+    border-radius: var(--radius) !important;
+    margin-bottom: 12px;
+  }
+
+  /* admin-form.html — Section title */
+  .section-title {
+    font-size: 13px !important;
+    margin-bottom: 14px !important;
+    padding-bottom: 12px !important;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  /* admin-form.html — Kelengkapan section */
+  .kelengkapan-section {
+    padding: 12px !important;
+    margin-bottom: 10px;
+    border-radius: var(--radius-sm);
+  }
+  .kl-header {
+    font-size: 11px !important;
+    margin-bottom: 10px !important;
+  }
+
+  /* admin-form.html — form header top area (ID chip + judul) */
+  /* (inline div dengan inline flex style) */
+  .form-page > div:first-child {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 8px !important;
+    margin-bottom: 16px !important;
+  }
+
+  /* admin-form.html — Auto hitung biaya row */
+  .form-section > .section-card .form-row.col-2 > div:last-child {
+    display: flex;
+    align-items: stretch;
+  }
+  .form-section > .section-card .form-row.col-2 > div:last-child .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+} /* end @media page-specific 768px */
+
+@media (max-width: 480px) {
+
+  /* index.html */
+  .search-card { padding: 18px 14px; }
+  .mini-info { grid-template-columns: 1fr 1fr; }
+  .status-label-big { font-size: 14px; }
+
+  /* admin.html */
+  .login-card { padding: 24px 16px; }
+
+  /* admin-form.html */
+  .form-page { padding: 14px 0 100px !important; }
+  .section-card { padding: 14px !important; }
+
+} /* end @media page-specific 480px */

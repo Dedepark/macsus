@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Form Order — MACSUS APP</title>
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    .form-page { max-width: 900px; margin: 0 auto; padding: 24px 20px 80px; }
+    .form-section { margin-bottom: 28px; }
+    .section-card { background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px; }
+    .section-title { font-size:14px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border); }
+    .section-icon  { width:28px;height:28px;background:var(--surface2);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0; }
+    .kelengkapan-section { background:var(--surface2);border-radius:var(--radius-sm);padding:16px;margin-bottom:12px; }
+    .kl-header { font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);margin-bottom:12px; }
+    .sticky-bottom {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex; gap: 12px; justify-content: flex-end;
+      z-index: 50;
+    }
+    .solution-price-field { width: 150px !important; flex-shrink: 0; }
+    .insp-section { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+    /* ── Mobile tweaks khusus halaman ini ── */
+    @media (max-width: 768px) {
+      .form-page {
+        padding: 16px 0 100px;
+        max-width: 100%;
+      }
+      .form-section { margin-bottom: 16px; }
+      .section-card {
+        padding: 16px;
+        border-radius: var(--radius);
+      }
+      .section-title {
+        font-size: 13px;
+        margin-bottom: 14px;
+        padding-bottom: 12px;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .kelengkapan-section {
+        padding: 12px;
+        margin-bottom: 10px;
+      }
+      .kl-header { font-size: 11px; margin-bottom: 8px; }
+      /* Sticky bottom: tombol sejajar dan cukup tinggi */
+      .sticky-bottom {
+        padding: 12px 16px;
+        padding-bottom: max(12px, env(safe-area-inset-bottom));
+        gap: 10px;
+        justify-content: stretch;
+      }
+      .sticky-bottom a.btn,
+      .sticky-bottom button.btn {
+        flex: 1;
+        justify-content: center;
+        min-height: 48px;
+        font-size: 14px;
+      }
+      /* Tombol + Tambah Problem/Solusi full-width */
+      .form-section .btn-ghost.btn-sm[onclick^="addProblem"],
+      .form-section .btn-ghost.btn-sm[onclick^="addSolution"] {
+        width: 100%;
+        justify-content: center;
+        min-height: 44px;
+      }
+      /* Auto hitung biaya row */
+      .form-row.col-2 > div:last-child .btn {
+        width: 100%;
+        justify-content: center;
+        min-height: 44px;
+      }
+      /* Inspection section: 1 kolom di mobile */
+      .insp-section { grid-template-columns: 1fr; gap: 16px; }
+      /* Form page header */
+      .form-page > div:first-child {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 8px !important;
+        margin-bottom: 16px !important;
+      }
+      /* Judul form lebih proporsional */
+      .form-page h1 { font-size: 18px !important; }
+    }
+
+    @media (max-width: 600px) {
+      .insp-section { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 480px) {
+      .form-page { padding: 14px 0 100px; }
+      .section-card { padding: 14px; }
+      .kelengkapan-section { padding: 10px; }
+      .sticky-bottom { padding: 10px 14px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+      .sticky-bottom a.btn,
+      .sticky-bottom button.btn { font-size: 13px; min-height: 46px; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a class="navbar-brand" href="index.html">
+    <div class="brand-logo"><i class="fa-solid fa-laptop" style="font-size:18px;"></i></div>
+    <span class="brand-name">MAC<span>SUS</span></span>
+  </a>
+  <div class="navbar-nav">
+    <a href="admin.html" class="nav-link">← Dashboard</a>
+  </div>
+</nav>
+
+<div class="form-page" id="formPage">
+  <div class="loading-center"><div class="spinner"></div><p style="margin-top:12px;color:var(--text-dim)">Memuat...</p></div>
+</div>
+
+<div class="sticky-bottom" id="stickyBar" style="display:none;">
+  <a href="admin.html" class="btn btn-ghost">Batal</a>
+  <button class="btn btn-accent" id="saveBtn">
+    <i class="fa-solid fa-floppy-disk"></i>
+    Simpan
+  </button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script>
+// ── Auth check ────────────────────────────────────────
+if (!isAdminLoggedIn()) { location.href = 'admin.html'; }
+
+const urlParams   = new URLSearchParams(location.search);
+const editId      = urlParams.get('id'); // customer_id for editing
+let existingOrder = null;
+let pendingPhotos = []; // { file, preview } new photos to upload
+let removedPhotos = []; // existing photo IDs to delete
+let inspData      = {
+  awal:  Object.fromEntries(INSPECTION_ITEMS.map(k => [k, { status:'no_check', notes:'' }])),
+  akhir: Object.fromEntries(INSPECTION_ITEMS.map(k => [k, { status:'no_check', notes:'' }])),
+};
+
+// ── Init ──────────────────────────────────────────────
+async function init() {
+  if (editId) {
+    existingOrder = await fetchFullOrder(editId);
+    if (!existingOrder) { toast('Order tidak ditemukan.','error'); location.href='admin.html'; return; }
+    // Load inspection data
+    (existingOrder.inspections || []).forEach(item => {
+      if (inspData[item.type] && inspData[item.type][item.komponen] !== undefined) {
+        inspData[item.type][item.komponen] = { status: item.status, notes: item.notes || '' };
+      }
+    });
+  } else {
+    // Auto generate ID
+    const newId = await generateCustomerId();
+    existingOrder = { customer_id: newId, status:'PENDING' };
+  }
+  renderForm();
+}
+
+// ── Render Form ──────────────────────────────────────
+function renderForm() {
+  const o = existingOrder;
+  const isEdit = !!editId;
+  document.title = isEdit ? `Edit ${o.customer_id} — MACSUS` : 'Order Baru — MACSUS';
+
+  document.getElementById('formPage').innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:24px;">
+      <div>
+        <h1 style="font-size:20px;font-weight:700;">${isEdit ? 'Edit Order' : 'Order Baru'}</h1>
+        <div style="font-size:13px;color:var(--text-dim);margin-top:2px;">${isEdit ? 'Mengedit data servis' : 'Input data servis baru'}</div>
+      </div>
+      <span class="id-chip" style="font-size:14px;">${o.customer_id}</span>
+    </div>
+
+    <!-- 1. Info Dasar -->
+    <div class="form-section section-card">
+      <div class="section-title"><div class="section-icon"><i class="fa-solid fa-user" style="font-size:13px;"></i></div> Informasi Pelanggan</div>
+      <div class="form-row col-2">
+        <div class="form-group">
+          <label class="form-label req">Nama Pelanggan</label>
+          <input type="text" id="f_customer_name" class="form-control" placeholder="Nama lengkap" value="${esc(o.customer_name)}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">No. WhatsApp</label>
+          <input type="text" id="f_whatsapp" class="form-control" placeholder="08xxxxxxxxxx" value="${esc(o.whatsapp)}">
+        </div>
+        <div class="form-group">
+          <label class="form-label req">Model Perangkat</label>
+          <input type="text" id="f_device_model" class="form-control" placeholder="Contoh: HP 14s-dq5002TU" value="${esc(o.device_model)}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select id="f_status" class="form-control">
+            ${Object.entries(STATUS_MAP).map(([k,v])=>`<option value="${k}" ${o.status===k?'selected':''}>${v.icon} ${v.label}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="form-row col-3">
+        <div class="form-group">
+          <label class="form-label">Tanggal Masuk</label>
+          <input type="date" id="f_tanggal_masuk" class="form-control" value="${o.tanggal_masuk||''}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Estimasi Selesai</label>
+          <input type="date" id="f_tanggal_selesai" class="form-control" value="${o.tanggal_selesai||''}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tanggal Keluar</label>
+          <input type="date" id="f_tanggal_keluar" class="form-control" value="${o.tanggal_keluar||''}">
+        </div>
+      </div>
+      <div class="form-row col-2">
+        <div class="form-group">
+          <label class="form-label">Konsultan</label>
+          <input type="text" id="f_konsultan" class="form-control" placeholder="Nama konsultan" value="${esc(o.konsultan)}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Teknisi</label>
+          <input type="text" id="f_teknisi" class="form-control" placeholder="Nama teknisi" value="${esc(o.teknisi)}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">WA Konsultan <span style="color:var(--text-dim);font-weight:400;">(opsional)</span></label>
+          <input type="text" id="f_whatsapp_konsultan" class="form-control" placeholder="08xxxxxxxxxx" value="${esc(o.whatsapp_konsultan)}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">WA Teknisi <span style="color:var(--text-dim);font-weight:400;">(opsional)</span></label>
+          <input type="text" id="f_whatsapp_teknisi" class="form-control" placeholder="08xxxxxxxxxx" value="${esc(o.whatsapp_teknisi)}">
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Problem & Solusi -->
+    <div class="form-section section-card">
+      <div class="section-title"><div class="section-icon"><i class="fa-solid fa-circle-exclamation" style="font-size:13px;color:var(--danger);"></i></div> Problem</div>
+      <div class="dynamic-list" id="problemList"></div>
+      <button class="btn btn-ghost btn-sm" style="margin-top:10px;" onclick="addProblem()">+ Tambah Problem</button>
+    </div>
+
+    <div class="form-section section-card">
+      <div class="section-title"><div class="section-icon"><i class="fa-solid fa-wand-magic-sparkles" style="font-size:13px;color:var(--accent);"></i></div> Solusi / Layanan</div>
+      <div class="dynamic-list" id="solutionList"></div>
+      <button class="btn btn-ghost btn-sm" style="margin-top:10px;" onclick="addSolution()">+ Tambah Solusi</button>
+      <hr class="divider">
+      <div class="form-row col-2">
+        <div class="form-group">
+          <label class="form-label">Total Biaya</label>
+          <input type="number" id="f_total_biaya" class="form-control" placeholder="Contoh: 350000" value="${o.total_biaya||0}">
+        </div>
+        <div style="display:flex;align-items:flex-end;">
+          <button class="btn btn-ghost btn-sm" style="width:100%;justify-content:center;" onclick="autoSumBiaya()"><i class="fa-solid fa-calculator" style="margin-right:4px;"></i> Hitung Otomatis dari Solusi</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Kelengkapan -->
+    <div class="form-section section-card">
+      <div class="section-title"><div class="section-icon"><i class="fa-solid fa-microchip" style="font-size:13px;"></i></div> Kelengkapan Perangkat</div>
+      <div class="kelengkapan-section">
+        <div class="kl-header">RAM</div>
+        <input type="text" id="f_ram_spec" class="form-control" placeholder="Contoh: 16GB DDR4 3200MHz" value="${esc(o.ram_spec)}">
+      </div>
+      <div class="kelengkapan-section">
+        <div class="kl-header">HDD</div>
+        <div class="form-row col-3">
+          <div><label class="form-label">Ukuran</label><input type="text" id="f_hdd_size" class="form-control" placeholder="512GB" value="${esc(o.hdd_size)}"></div>
+          <div><label class="form-label">Health (%)</label><input type="number" id="f_hdd_persen" class="form-control" placeholder="%" min="0" max="100" value="${o.hdd_persen??''}"></div>
+          <div><label class="form-label">Suhu (°C)</label><input type="number" id="f_hdd_suhu" class="form-control" placeholder="°C" value="${o.hdd_suhu??''}"></div>
+        </div>
+      </div>
+      <div class="kelengkapan-section">
+        <div class="kl-header">SSD</div>
+        <div class="form-row col-3">
+          <div><label class="form-label">Ukuran</label><input type="text" id="f_ssd_size" class="form-control" placeholder="256GB" value="${esc(o.ssd_size)}"></div>
+          <div><label class="form-label">Health (%)</label><input type="number" id="f_ssd_persen" class="form-control" placeholder="%" min="0" max="100" value="${o.ssd_persen??''}"></div>
+          <div><label class="form-label">Suhu (°C)</label><input type="number" id="f_ssd_suhu" class="form-control" placeholder="°C" value="${o.ssd_suhu??''}"></div>
+        </div>
+      </div>
+      <div class="kelengkapan-section">
+        <div class="kl-header">Baterai</div>
+        <div class="form-row col-3">
+          <div><label class="form-label">Tipe</label>
+            <select id="f_baterai_tanam" class="form-control">
+              <option value="false" ${!o.baterai_tanam?'selected':''}>Non-Tanam</option>
+              <option value="true"  ${o.baterai_tanam?'selected':''}>Tanam</option>
+            </select>
+          </div>
+          <div><label class="form-label">Kapasitas (%)</label><input type="number" id="f_baterai_persen" class="form-control" placeholder="%" min="0" max="100" value="${o.baterai_persen??''}"></div>
+          <div><label class="form-label">Charging</label>
+            <select id="f_baterai_charging" class="form-control">
+              <option value="false" ${!o.baterai_charging?'selected':''}>Not Charging</option>
+              <option value="true"  ${o.baterai_charging?'selected':''}>Charging</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="kelengkapan-section">
+        <div class="kl-header">Charger</div>
+        <div class="form-row col-3">
+          <div><label class="form-label">Merek</label><input type="text" id="f_charger_merk" class="form-control" placeholder="Original / HP / dll" value="${esc(o.charger_merk)}"></div>
+          <div><label class="form-label">Voltase (V)</label><input type="number" id="f_charger_volt" class="form-control" placeholder="19.5" step="0.1" value="${o.charger_volt??''}"></div>
+          <div><label class="form-label">Amper (A)</label><input type="number" id="f_charger_ampere" class="form-control" placeholder="3.33" step="0.01" value="${o.charger_ampere??''}"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Password & Catatan -->
+    <div class="form-section section-card">
+      <div class="section-title"><div class="section-icon"><i class="fa-solid fa-lock" style="font-size:13px;"></i></div> Password</div>
+      <div class="form-row col-2">
+        <div class="form-group"><label class="form-label">Password BIOS</label><input type="text" id="f_password_bios" class="form-control" placeholder="Kosong jika tidak ada" value="${esc(o.password_bios)}"></div>
+        <div class="form-group"><label class="form-label">Password Windows</label><input type="text" id="f_password_windows" class="form-control" placeholder="Kosong jika tidak ada" value="${esc(o.password_windows)}"></div>
+      </div>
+    </div>
+
+    <div class="form-section section-card">
+      <div class="section-title"><div class="section-icon"><i class="fa-solid fa-note-sticky" style="font-size:13px;"></i></div> Catatan & Request</div>
+      <div class="form-row col-2">
+        <div class="form-group"><label class="form-label">Catatan (NB)</label><textarea id="f_notes" class="form-control" rows="3" placeholder="Catatan tambahan, waktu pengerjaan, dll">${esc(o.notes)}</textarea></div>
+        <div class="form-group"><label class="form-label">Request Software</label><textarea id="f_request_software" class="form-control" rows="3" placeholder="Office 2019, dll">${esc(o.request_software)}</textarea></div>
+      </div>
+    </div>
+
+    <!-- 5. History & Rekomendasi -->
+    <div class="form-section section-card">
+      <div class="section-title"><div class="section-icon"><i class="fa-solid fa-clock-rotate-left" style="font-size:13px;"></i></div> History Perangkat</div>
+      <div class="form-row col-3">
+        <div class="form-group"><label class="form-label">Lama Penggunaan</label><input type="text" id="f_history_penggunaan" class="form-control" placeholder="3 tahun" value="${esc(o.history_penggunaan)}"></div>
+        <div class="form-group"><label class="form-label">Pernah Upgrade</label><input type="text" id="f_history_upgrading" class="form-control" placeholder="Belum pernah / RAM, SSD" value="${esc(o.history_upgrading)}"></div>
+        <div class="form-group"><label class="form-label">Pernah Perbaikan</label><input type="text" id="f_history_perbaikan" class="form-control" placeholder="Belum pernah / Motherboard" value="${esc(o.history_perbaikan)}"></div>
+      </div>
+    </div>
+
+    <div class="form-section section-card">
+      <div class="section-title"><div class="section-icon"><i class="fa-solid fa-lightbulb" style="font-size:13px;color:#F7A74F;"></i></div> Rekomendasi</div>
+      <div class="form-row col-3">
+        <div class="form-group"><label class="form-label">Ganti</label><input type="text" id="f_rekomendasi_ganti" class="form-control" placeholder="Baterai, Thermal Paste" value="${esc(o.rekomendasi_ganti)}"></div>
+        <div class="form-group"><label class="form-label">Upgrade</label><input type="text" id="f_rekomendasi_upgrade" class="form-control" placeholder="RAM 32GB, SSD 1TB" value="${esc(o.rekomendasi_upgrade)}"></div>
+        <div class="form-group"><label class="form-label">Reparasi</label><input type="text" id="f_rekomendasi_reparasi" class="form-control" placeholder="Port USB, Engsel" value="${esc(o.rekomendasi_reparasi)}"></div>
+      </div>
+    </div>
+
+    <!-- 6. Inspeksi -->
+    <div class="form-section section-card">
+      <div class="section-title"><div class="section-icon"><i class="fa-solid fa-magnifying-glass" style="font-size:13px;"></i></div> Cek Awal & Akhir</div>
+      <div class="insp-section">
+        <div>
+          <div class="section-label" style="margin-bottom:14px;">Cek Awal</div>
+          <div id="inspAwal"></div>
+        </div>
+        <div>
+          <div class="section-label" style="margin-bottom:14px;">Cek Akhir</div>
+          <div id="inspAkhir"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. Foto -->
+    <div class="form-section section-card">
+      <div class="section-title"><div class="section-icon"><i class="fa-solid fa-camera" style="font-size:13px;"></i></div> Foto Dokumentasi</div>
+      <div class="photo-drop" id="photoDrop" onclick="document.getElementById('photoInput').click()">
+        <div style="font-size:32px;margin-bottom:8px;color:var(--text-dim);"><i class="fa-solid fa-camera-retro"></i></div>
+        <div style="font-weight:600;margin-bottom:4px;">Klik atau drag foto ke sini</div>
+        <div style="font-size:13px;">JPG, PNG, WEBP (max 5MB per foto)</div>
+      </div>
+      <input type="file" id="photoInput" multiple accept="image/*" style="display:none;">
+      <div class="photo-grid" id="existingPhotos"></div>
+      <div class="photo-grid" id="newPhotos"></div>
+    </div>
+  `;
+
+  // Populate dynamic lists
+  (o.problems  || []).forEach(p => addProblem(p.description));
+  (o.solutions || []).forEach(s => addSolution(s.name, s.detail, s.harga));
+  if (!(o.problems  && o.problems.length))  addProblem();
+  if (!(o.solutions && o.solutions.length)) addSolution();
+
+  // Existing photos
+  renderExistingPhotos(o.photos || []);
+
+  // Inspection grids
+  renderInspGrid('awal',  'inspAwal');
+  renderInspGrid('akhir', 'inspAkhir');
+
+  // Photo drop/input
+  setupPhotoUpload();
+
+  document.getElementById('stickyBar').style.display = 'flex';
+  document.getElementById('saveBtn').addEventListener('click', saveOrder);
+}
+
+// ── Escape ───────────────────────────────────────────
+function esc(v) { return (v||'').toString().replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+
+// ── Problems ─────────────────────────────────────────
+let problemCounter = 0;
+function addProblem(val='') {
+  const id = 'prob_' + (++problemCounter);
+  const div = document.createElement('div');
+  div.className = 'dynamic-item';
+  div.id = id;
+  div.innerHTML = `
+    <input type="text" class="form-control" placeholder="Deskripsi masalah..." value="${esc(val)}">
+    <button class="btn-remove" onclick="document.getElementById('${id}').remove()">×</button>`;
+  document.getElementById('problemList').appendChild(div);
+}
+function getProblems() {
+  return [...document.querySelectorAll('#problemList .dynamic-item input')].map(i=>i.value.trim()).filter(Boolean);
+}
+
+// ── Solutions ─────────────────────────────────────────
+let solutionCounter = 0;
+function addSolution(name='', detail='', harga='') {
+  const id = 'sol_' + (++solutionCounter);
+  const div = document.createElement('div');
+  div.className = 'dynamic-item sol-item';
+  div.id = id;
+  div.innerHTML = `
+    <div class="sol-fields">
+      <input type="text" class="form-control sol-name" placeholder="Nama solusi/layanan..." value="${esc(name)}">
+      <input type="text" class="form-control sol-detail" placeholder="Detail (opsional)" value="${esc(detail)}">
+      <input type="number" class="form-control sol-harga" placeholder="Harga (Rp)" value="${harga||''}" min="0">
+    </div>
+    <button class="btn-remove" onclick="document.getElementById('${id}').remove()">×</button>`;
+  document.getElementById('solutionList').appendChild(div);
+}
+function getSolutions() {
+  return [...document.querySelectorAll('#solutionList .dynamic-item')].map((div,i) => ({
+    name:  div.querySelector('.sol-name').value.trim(),
+    detail:div.querySelector('.sol-detail').value.trim(),
+    harga: parseInt(div.querySelector('.sol-harga').value) || 0,
+    sort_order: i,
+  })).filter(s => s.name);
+}
+function autoSumBiaya() {
+  const total = getSolutions().reduce((s,sol) => s + (sol.harga||0), 0);
+  document.getElementById('f_total_biaya').value = total;
+  toast('Total dihitung: ' + formatRupiah(total), 'info');
+}
+
+// ── Inspection Grid ──────────────────────────────────
+function renderInspGrid(type, containerId) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = INSPECTION_ITEMS.map(komponen => {
+    const current = inspData[type][komponen] || { status:'no_check', notes:'' };
+    return `
+      <div class="insp-item" style="margin-bottom:8px;">
+        <div class="insp-name">${komponen}</div>
+        <div class="insp-status-row">
+          ${Object.entries(INSP_STATUS_MAP).map(([k,v]) =>
+            `<button class="insp-btn ${current.status===k?'active-'+k:''}" 
+              onclick="setInsp('${type}','${komponen}','${k}',this)">${v.icon} ${v.label}</button>`
+          ).join('')}
+        </div>
+        <input type="text" class="form-control" style="margin-top:6px;font-size:12px;" 
+          placeholder="Catatan (opsional)"
+          value="${esc(current.notes)}"
+          oninput="inspData['${type}']['${komponen}'].notes=this.value">
+      </div>`;
+  }).join('');
+}
+function setInsp(type, komponen, status, btn) {
+  inspData[type][komponen].status = status;
+  btn.closest('.insp-status-row').querySelectorAll('.insp-btn').forEach(b => {
+    b.className = 'insp-btn';
+  });
+  btn.className = `insp-btn active-${status}`;
+}
+
+// ── Photo Upload ─────────────────────────────────────
+function setupPhotoUpload() {
+  const input = document.getElementById('photoInput');
+  const drop  = document.getElementById('photoDrop');
+
+  input.addEventListener('change', e => addNewPhotos(e.target.files));
+
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('dragover'); });
+  drop.addEventListener('dragleave',()  => drop.classList.remove('dragover'));
+  drop.addEventListener('drop', e => {
+    e.preventDefault(); drop.classList.remove('dragover');
+    addNewPhotos(e.dataTransfer.files);
+  });
+}
+function addNewPhotos(files) {
+  [...files].forEach(file => {
+    if (!file.type.startsWith('image/')) return;
+    if (file.size > 5 * 1024 * 1024) { toast('Foto terlalu besar (max 5MB): ' + file.name, 'warn'); return; }
+    const reader = new FileReader();
+    reader.onload = e => {
+      const idx = pendingPhotos.length;
+      pendingPhotos.push({ file, preview: e.target.result });
+      const grid = document.getElementById('newPhotos');
+      const div  = document.createElement('div');
+      div.className = 'photo-item';
+      div.id = 'newphoto_' + idx;
+      div.innerHTML = `<img src="${e.target.result}" alt="new">
+        <button class="photo-del" onclick="removeNewPhoto(${idx})">×</button>`;
+      grid.appendChild(div);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+function removeNewPhoto(idx) {
+  pendingPhotos[idx] = null;
+  document.getElementById('newphoto_' + idx)?.remove();
+}
+function renderExistingPhotos(photos) {
+  const grid = document.getElementById('existingPhotos');
+  if (!grid) return;
+  grid.innerHTML = photos.map(ph => `
+    <div class="photo-item" id="exphoto_${ph.id}">
+      <img src="${ph.url}" alt="${ph.caption||''}">
+      <button class="photo-del" onclick="removeExistingPhoto('${ph.id}')">×</button>
+    </div>`).join('');
+}
+function removeExistingPhoto(id) {
+  removedPhotos.push(id);
+  document.getElementById('exphoto_' + id)?.remove();
+}
+
+// ── Save ─────────────────────────────────────────────
+async function saveOrder() {
+  const btn = document.getElementById('saveBtn');
+
+  // Validate
+  const name   = document.getElementById('f_customer_name').value.trim();
+  const device = document.getElementById('f_device_model').value.trim();
+  if (!name)   { toast('Nama pelanggan wajib diisi!', 'error'); document.getElementById('f_customer_name').focus(); return; }
+  if (!device) { toast('Model perangkat wajib diisi!', 'error'); document.getElementById('f_device_model').focus(); return; }
+
+  btn.disabled = true;
+  btn.innerHTML = '<span style="opacity:.6">Menyimpan...</span>';
+
+  try {
+    const orderPayload = {
+      customer_id:      existingOrder.customer_id,
+      customer_name:    name,
+      whatsapp:         document.getElementById('f_whatsapp').value.trim() || null,
+      device_model:     device,
+      status:           document.getElementById('f_status').value,
+      tanggal_masuk:    document.getElementById('f_tanggal_masuk').value || null,
+      tanggal_selesai:  document.getElementById('f_tanggal_selesai').value || null,
+      tanggal_keluar:   document.getElementById('f_tanggal_keluar').value || null,
+      konsultan:           document.getElementById('f_konsultan').value.trim() || null,
+      teknisi:             document.getElementById('f_teknisi').value.trim() || null,
+      whatsapp_konsultan:  document.getElementById('f_whatsapp_konsultan').value.trim() || null,
+      whatsapp_teknisi:    document.getElementById('f_whatsapp_teknisi').value.trim() || null,
+      total_biaya:      parseInt(document.getElementById('f_total_biaya').value) || 0,
+      ram_spec:         document.getElementById('f_ram_spec').value.trim() || null,
+      hdd_size:         document.getElementById('f_hdd_size').value.trim() || null,
+      hdd_persen:       parseInt(document.getElementById('f_hdd_persen').value) || null,
+      hdd_suhu:         parseInt(document.getElementById('f_hdd_suhu').value) || null,
+      ssd_size:         document.getElementById('f_ssd_size').value.trim() || null,
+      ssd_persen:       parseInt(document.getElementById('f_ssd_persen').value) || null,
+      ssd_suhu:         parseInt(document.getElementById('f_ssd_suhu').value) || null,
+      baterai_tanam:    document.getElementById('f_baterai_tanam').value === 'true',
+      baterai_persen:   parseInt(document.getElementById('f_baterai_persen').value) || null,
+      baterai_charging: document.getElementById('f_baterai_charging').value === 'true',
+      charger_merk:     document.getElementById('f_charger_merk').value.trim() || null,
+      charger_volt:     parseFloat(document.getElementById('f_charger_volt').value) || null,
+      charger_ampere:   parseFloat(document.getElementById('f_charger_ampere').value) || null,
+      password_bios:    document.getElementById('f_password_bios').value.trim() || null,
+      password_windows: document.getElementById('f_password_windows').value.trim() || null,
+      notes:            document.getElementById('f_notes').value.trim() || null,
+      request_software: document.getElementById('f_request_software').value.trim() || null,
+      history_penggunaan:  document.getElementById('f_history_penggunaan').value.trim() || null,
+      history_upgrading:   document.getElementById('f_history_upgrading').value.trim() || null,
+      history_perbaikan:   document.getElementById('f_history_perbaikan').value.trim() || null,
+      rekomendasi_ganti:   document.getElementById('f_rekomendasi_ganti').value.trim() || null,
+      rekomendasi_upgrade: document.getElementById('f_rekomendasi_upgrade').value.trim() || null,
+      rekomendasi_reparasi:document.getElementById('f_rekomendasi_reparasi').value.trim() || null,
+    };
+
+    let orderId;
+    let prevStatus = existingOrder.status;
+
+    if (editId) {
+      const { data, error } = await db.from('service_orders').update(orderPayload).eq('customer_id', editId).select('id,status').single();
+      if (error) throw error;
+      orderId = data.id;
+      prevStatus = existingOrder.status;
+    } else {
+      const { data, error } = await db.from('service_orders').insert(orderPayload).select('id').single();
+      if (error) throw error;
+      orderId = data.id;
+    }
+
+    // Problems (replace all)
+    await db.from('order_problems').delete().eq('order_id', orderId);
+    const problems = getProblems();
+    if (problems.length) {
+      await db.from('order_problems').insert(problems.map((d,i)=>({ order_id:orderId, description:d, sort_order:i })));
+    }
+
+    // Solutions (replace all)
+    await db.from('order_solutions').delete().eq('order_id', orderId);
+    const solutions = getSolutions();
+    if (solutions.length) {
+      await db.from('order_solutions').insert(solutions.map(s=>({ ...s, order_id:orderId })));
+    }
+
+    // Inspections (replace all)
+    await db.from('order_inspections').delete().eq('order_id', orderId);
+    const inspRows = [];
+    ['awal','akhir'].forEach(type => {
+      INSPECTION_ITEMS.forEach(komponen => {
+        const d = inspData[type][komponen];
+        inspRows.push({ order_id:orderId, type, komponen, status:d.status, notes:d.notes||null });
+      });
+    });
+    await db.from('order_inspections').insert(inspRows);
+
+    // Status history (record if changed or new)
+    const newStatus = orderPayload.status;
+    if (!editId || prevStatus !== newStatus) {
+      await db.from('status_history').insert({
+        order_id: orderId,
+        status: newStatus,
+        notes: editId ? `Status diubah dari ${prevStatus} ke ${newStatus}` : 'Order dibuat',
+        changed_by: orderPayload.konsultan || orderPayload.teknisi || 'Admin',
+      });
+    }
+
+    // Delete removed photos
+    for (const photoId of removedPhotos) {
+      const { data: ph } = await db.from('order_photos').select('storage_path').eq('id', photoId).single();
+      if (ph) await db.storage.from(STORAGE_BUCKET).remove([ph.storage_path]);
+      await db.from('order_photos').delete().eq('id', photoId);
+    }
+
+    // Upload new photos — collect errors
+    const photoErrors = [];
+    for (const pending of pendingPhotos) {
+      if (!pending) continue;
+      try {
+        const { path, url } = await uploadPhoto(pending.file, orderId);
+        await db.from('order_photos').insert({ order_id:orderId, storage_path:path, url });
+      } catch(e) {
+        console.error('Upload foto gagal:', e);
+        photoErrors.push(pending.file.name + ': ' + e.message);
+      }
+    }
+
+    if (photoErrors.length) {
+      // Show persistent error — don't redirect yet
+      const errMsg = 'Beberapa foto gagal diupload:\n\n' + photoErrors.join('\n') +
+        '\n\nKemungkinan penyebab:\n• Bucket "service-photos" belum dibuat di Supabase\n• Policy storage belum diset untuk anon\n• Ukuran file terlalu besar\n\nOrder sudah tersimpan. Foto bisa diupload ulang lewat Edit.';
+      btn.disabled = false;
+      btn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Simpan`;
+      toast('Order tersimpan, tapi ' + photoErrors.length + ' foto gagal diupload. Cek console.', 'warn');
+      // Show persistent alert so user can read the error
+      setTimeout(() => {
+        if (confirm('Upload Foto Gagal\n\n' + photoErrors.join('\n') + '\n\nOrder sudah tersimpan.\nKlik OK untuk kembali ke dashboard.')) {
+          location.href = 'admin.html';
+        }
+      }, 500);
+      return;
+    }
+
+    toast(editId ? 'Order berhasil diperbarui!' : 'Order baru berhasil dibuat!', 'success');
+    setTimeout(() => location.href = 'admin.html', 1200);
+
+  } catch(e) {
+    toast('Error: ' + e.message, 'error');
+    btn.disabled = false;
+    btn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Simpan`;
+  }
+}
+
+init();
+</script>
+</body>
+</html>

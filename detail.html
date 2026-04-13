@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Detail Servis — MACSUS APP</title>
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    .detail-section { margin-bottom: 20px; }
+    .print-btn { display:none; }
+    @media print {
+      .navbar, .print-btn, .wa-btn { display: none !important; }
+      body { background: #fff !important; color: #000 !important; }
+      .card { border: 1px solid #ccc !important; background: #fff !important; }
+    }
+
+    /* ── Mobile tweaks khusus halaman ini ── */
+    @media (max-width: 768px) {
+      /* WA buttons: full-width dan susun vertikal */
+      .wa-buttons-row {
+        flex-direction: column !important;
+        gap: 8px !important;
+      }
+      .wa-buttons-row .wa-btn {
+        width: 100%;
+        justify-content: center;
+        border-radius: var(--radius-sm);
+        min-height: 44px;
+        font-size: 13px;
+      }
+      /* Detail section margin lebih compact */
+      .detail-section { margin-bottom: 14px; }
+      /* Tab content padding lebih kecil agar tidak overlap */
+      .tab-pane { padding-top: 4px; }
+      /* Total harga di solusi: rata kanan */
+      .solution-total-row {
+        padding-top: 10px !important;
+        margin-top: 10px !important;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .detail-section { margin-bottom: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a class="navbar-brand" href="index.html">
+    <div class="brand-logo"><i class="fa-solid fa-laptop" style="font-size:18px;"></i></div>
+    <span class="brand-name">MAC<span>SUS</span></span>
+  </a>
+  <div class="navbar-nav">
+    <a href="index.html" class="nav-link">← Kembali</a>
+    <button class="btn btn-ghost btn-sm" onclick="window.print()"><i class="fa-solid fa-print" style="margin-right:4px;"></i> Print</button>
+  </div>
+</nav>
+
+<div id="app" class="container" style="padding-top:24px;padding-bottom:48px;">
+  <div class="loading-center">
+    <div class="spinner"></div>
+    <p style="margin-top:12px;color:var(--text-dim);">Memuat data servis...</p>
+  </div>
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox">
+  <button class="lightbox-close" onclick="closeLightbox()"><i class="fa-solid fa-xmark"></i></button>
+  <img id="lightboxImg" src="" alt="">
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script>
+const app = document.getElementById('app');
+
+async function init() {
+  const p  = new URLSearchParams(location.search);
+  const id = (p.get('id') || '').toUpperCase();
+  if (!id) { showError('ID tidak ditemukan. <a href="index.html">Kembali</a>'); return; }
+
+  try {
+    const order = await fetchFullOrder(id);
+    if (!order) { showError('Data servis tidak ditemukan untuk ID <strong>' + id + '</strong>. <a href="index.html">Kembali</a>'); return; }
+    renderOrder(order);
+    document.title = `${order.customer_id} — ${order.device_model || 'Detail Servis'}`;
+  } catch(e) {
+    showError('Gagal memuat data. Coba refresh halaman.');
+  }
+}
+
+function showError(html) {
+  app.innerHTML = `<div class="empty-state"><div class="empty-icon"><i class="fa-solid fa-face-frown" style="font-size:40px;color:var(--text-dim);"></i></div><div class="empty-title">Oops!</div><p style="color:var(--text-dim);font-size:14px;">${html}</p></div>`;
+}
+
+function renderOrder(o) {
+  const s = STATUS_MAP[o.status] || STATUS_MAP.PENDING;
+
+  // Build inspection HTML
+  function inspSection(type) {
+    const items = o.inspections.filter(i => i.type === type);
+    if (!items.length) {
+      return INSPECTION_ITEMS.map(k => `
+        <div class="insp-item">
+          <div class="insp-name">${k}</div>
+          <span class="badge" style="background:#8B90A822;color:#8B90A8;border:1px solid #8B90A844"><i class="fa-solid fa-minus" style="font-size:11px;"></i> No Check</span>
+        </div>`).join('');
+    }
+    return items.map(item => {
+      const st = INSP_STATUS_MAP[item.status] || INSP_STATUS_MAP.no_check;
+      return `
+        <div class="insp-item">
+          <div class="insp-name">${item.komponen}</div>
+          <span class="badge" style="background:${st.color}22;color:${st.color};border:1px solid ${st.color}44">${st.icon} ${st.label}</span>
+          ${item.notes ? `<div style="font-size:12px;color:var(--text-dim)">${item.notes}</div>` : ''}
+        </div>`;
+    }).join('');
+  }
+
+  // Kelengkapan
+  const kl = [];
+  if (o.ram_spec)    kl.push({ label:'RAM', value: o.ram_spec });
+  if (o.hdd_size)    kl.push({ label:'HDD', value: o.hdd_size, sub: [o.hdd_persen != null ? o.hdd_persen+'%' : null, o.hdd_suhu ? o.hdd_suhu+'°C' : null].filter(Boolean).join(' / ') });
+  if (o.ssd_size)    kl.push({ label:'SSD', value: o.ssd_size, sub: [o.ssd_persen != null ? o.ssd_persen+'%' : null, o.ssd_suhu ? o.ssd_suhu+'°C' : null].filter(Boolean).join(' / ') });
+  if (o.baterai_persen != null) kl.push({ label:'Baterai', value: (o.baterai_tanam ? 'Tanam' : 'Non-Tanam'), sub: o.baterai_persen+'% · '+(o.baterai_charging ? 'Charging' : 'Not Charging') });
+  if (o.charger_merk) kl.push({ label:'Charger', value: o.charger_merk, sub: [o.charger_volt ? o.charger_volt+'V' : null, o.charger_ampere ? o.charger_ampere+'A' : null].filter(Boolean).join(' / ') });
+
+  // Photos
+  const photosHTML = o.photos.length
+    ? `<div class="photo-grid">${o.photos.map(ph=>`
+        <div class="photo-item" onclick="openLightbox('${ph.url}')">
+          <img src="${ph.url}" alt="${ph.caption||'Foto servis'}" loading="lazy">
+        </div>`).join('')}</div>`
+    : `<p style="color:var(--text-dim);font-size:14px;">Belum ada foto.</p>`;
+
+  // Status timeline
+  const tlHTML = o.statusHistory.length
+    ? o.statusHistory.map(h => {
+        const hs = STATUS_MAP[h.status] || STATUS_MAP.PENDING;
+        return `<div class="timeline-item">
+          <div class="timeline-dot" style="border-color:${hs.color};color:${hs.color}">${hs.icon}</div>
+          <div class="timeline-content">
+            <div class="timeline-title" style="color:${hs.color}">${hs.label}</div>
+            <div class="timeline-time">${new Date(h.changed_at).toLocaleString('id-ID',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})}</div>
+            ${h.notes ? `<div class="timeline-note">${h.notes}</div>` : ''}
+            ${h.changed_by ? `<div style="font-size:11px;color:var(--text-dim);margin-top:2px;">oleh ${h.changed_by}</div>` : ''}
+          </div>
+        </div>`;
+      }).join('')
+    : `<p style="color:var(--text-dim);font-size:14px;">Belum ada riwayat status.</p>`;
+
+  // WA buttons — tampil sesuai nomor yang tersedia
+  const waButtons = [];
+  if (o.teknisi && o.whatsapp_teknisi) {
+    waButtons.push(`<a href="https://wa.me/${formatWA(o.whatsapp_teknisi)}" target="_blank" class="wa-btn">
+        <i class="fa-brands fa-whatsapp" style="font-size:16px;"></i>
+        WA Teknisi${o.teknisi ? ' ('+o.teknisi+')' : ''}
+      </a>`);
+  }
+  if (o.konsultan && o.whatsapp_konsultan) {
+    waButtons.push(`<a href="https://wa.me/${formatWA(o.whatsapp_konsultan)}" target="_blank" class="wa-btn" style="background:#128C7E22;border-color:#128C7E44;color:#25D366;">
+        <i class="fa-brands fa-whatsapp" style="font-size:16px;"></i>
+        WA Konsultan${o.konsultan ? ' ('+o.konsultan+')' : ''}
+      </a>`);
+  }
+  if (o.whatsapp) {
+    waButtons.push(`<a href="https://wa.me/${formatWA(o.whatsapp)}" target="_blank" class="wa-btn" style="background:#07512822;border-color:#07512844;color:#4CAF82;">
+        <i class="fa-brands fa-whatsapp" style="font-size:16px;"></i>
+        WA Pelanggan
+      </a>`);
+  }
+  const waLink = waButtons.join('');
+
+  app.innerHTML = `
+    <div class="fade-in">
+      <!-- Header -->
+      <div class="detail-header">
+        <div class="detail-meta">
+          <span class="id-chip">${o.customer_id}</span>
+          ${statusBadge(o.status)}
+        </div>
+        <div class="detail-device">${o.device_model || 'Perangkat tidak diketahui'}</div>
+        <div style="font-size:14px;color:var(--text-sub);margin-top:4px;">${o.customer_name}</div>
+        <hr class="divider" style="margin:16px 0;">
+        <div class="info-grid">
+          <div class="info-item">
+            <div class="info-label">Tanggal Masuk</div>
+            <div class="info-value">${formatDate(o.tanggal_masuk)}</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Estimasi Selesai</div>
+            <div class="info-value">${formatDate(o.tanggal_selesai) || 'Belum ditentukan'}</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Tanggal Keluar</div>
+            <div class="info-value">${formatDate(o.tanggal_keluar) || '—'}</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Total Biaya</div>
+            <div class="info-value" style="color:var(--accent);font-family:var(--font-mono)">${formatRupiah(o.total_biaya)}</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Konsultan</div>
+            <div class="info-value">${o.konsultan || '—'}</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Teknisi</div>
+            <div class="info-value">${o.teknisi || '—'}</div>
+          </div>
+        </div>
+        <!-- WA Buttons: gunakan class wa-buttons-row agar bisa di-override di mobile -->
+        <div style="margin-top:16px;" class="wa-buttons-row" style="display:flex;flex-wrap:wrap;gap:10px;">${waLink}</div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs" id="tabs">
+        <button class="tab-btn active" data-tab="problem"><i class="fa-solid fa-circle-exclamation" style="color:var(--danger);"></i> Masalah & Solusi</button>
+        <button class="tab-btn" data-tab="hardware"><i class="fa-solid fa-microchip"></i> Kelengkapan</button>
+        <button class="tab-btn" data-tab="inspeksi"><i class="fa-solid fa-magnifying-glass"></i> Inspeksi</button>
+        <button class="tab-btn" data-tab="foto"><i class="fa-solid fa-camera"></i> Foto</button>
+        <button class="tab-btn" data-tab="riwayat"><i class="fa-solid fa-clock-rotate-left"></i> Riwayat</button>
+      </div>
+
+      <!-- Tab: Masalah & Solusi -->
+      <div class="tab-pane active" id="tab-problem">
+        <div class="two-col">
+          <div class="card detail-section">
+            <div class="card-header"><div class="card-title"><div class="icon"><i class="fa-solid fa-circle-exclamation" style="color:var(--danger);font-size:14px;"></i></div> Keluhan / Problem</div></div>
+            ${o.problems.length
+              ? `<ul class="problem-list">${o.problems.map(p=>`<li class="problem-item">${p.description}</li>`).join('')}</ul>`
+              : `<p style="color:var(--text-dim);font-size:14px;">Belum ada data problem.</p>`}
+          </div>
+          <div class="card detail-section">
+            <div class="card-header"><div class="card-title"><div class="icon"><i class="fa-solid fa-wand-magic-sparkles" style="color:var(--accent);font-size:14px;"></i></div> Solusi / Layanan</div></div>
+            ${o.solutions.length
+              ? `<ul class="solution-list">${o.solutions.map(s=>`
+                  <li class="solution-item">
+                    <div>
+                      <div class="solution-name">${s.name}</div>
+                      ${s.detail ? `<div style="font-size:12px;color:var(--text-dim);margin-top:3px;">${s.detail}</div>` : ''}
+                    </div>
+                    ${s.harga ? `<div class="solution-price">${formatRupiah(s.harga)}</div>` : ''}
+                  </li>`).join('')}</ul>
+                  <div class="solution-total-row" style="display:flex;justify-content:flex-end;margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+                    <span style="font-size:13px;color:var(--text-dim);margin-right:12px;">Total</span>
+                    <span style="font-family:var(--font-mono);font-size:16px;font-weight:700;color:var(--accent)">${formatRupiah(o.total_biaya)}</span>
+                  </div>`
+              : `<p style="color:var(--text-dim);font-size:14px;">Belum ada data solusi.</p>`}
+          </div>
+        </div>
+
+        ${(o.notes || o.request_software || o.rekomendasi_ganti || o.rekomendasi_upgrade || o.rekomendasi_reparasi) ? `
+        <div class="card detail-section">
+          <div class="card-header"><div class="card-title"><div class="icon"><i class="fa-solid fa-note-sticky" style="font-size:14px;"></i></div> Catatan & Rekomendasi</div></div>
+          <div class="two-col">
+            ${o.notes ? `<div><div class="info-label" style="margin-bottom:6px;">Catatan (NB)</div><div style="font-size:14px;color:var(--text-sub);white-space:pre-line">${o.notes}</div></div>` : ''}
+            ${o.request_software ? `<div><div class="info-label" style="margin-bottom:6px;">Request Software</div><div style="font-size:14px;color:var(--text-sub)">${o.request_software}</div></div>` : ''}
+            ${o.rekomendasi_ganti ? `<div><div class="info-label" style="margin-bottom:6px;">Rekomendasi Ganti</div><div style="font-size:14px;color:var(--text-sub)">${o.rekomendasi_ganti}</div></div>` : ''}
+            ${o.rekomendasi_upgrade ? `<div><div class="info-label" style="margin-bottom:6px;">Rekomendasi Upgrade</div><div style="font-size:14px;color:var(--text-sub)">${o.rekomendasi_upgrade}</div></div>` : ''}
+            ${o.rekomendasi_reparasi ? `<div><div class="info-label" style="margin-bottom:6px;">Rekomendasi Reparasi</div><div style="font-size:14px;color:var(--text-sub)">${o.rekomendasi_reparasi}</div></div>` : ''}
+          </div>
+        </div>` : ''}
+      </div>
+
+      <!-- Tab: Kelengkapan -->
+      <div class="tab-pane" id="tab-hardware">
+        <div class="card detail-section">
+          <div class="card-header"><div class="card-title"><div class="icon"><i class="fa-solid fa-microchip" style="font-size:14px;"></i></div> Kelengkapan Perangkat</div></div>
+          ${kl.length
+            ? `<div class="kelengkapan-grid">${kl.map(k=>`
+                <div class="kl-item">
+                  <div class="kl-label">${k.label}</div>
+                  <div class="kl-value">${k.value}</div>
+                  ${k.sub ? `<div class="kl-sub">${k.sub}</div>` : ''}
+                </div>`).join('')}</div>`
+            : `<p style="color:var(--text-dim);font-size:14px;">Belum ada data kelengkapan.</p>`}
+        </div>
+
+        ${(o.history_penggunaan || o.history_upgrading || o.history_perbaikan) ? `
+        <div class="card detail-section">
+          <div class="card-header"><div class="card-title"><div class="icon"><i class="fa-solid fa-clock-rotate-left" style="font-size:14px;"></i></div> Riwayat Perangkat</div></div>
+          <div class="info-grid">
+            ${o.history_penggunaan ? `<div class="info-item"><div class="info-label">Lama Penggunaan</div><div class="info-value" style="font-weight:400;font-size:14px;color:var(--text-sub)">${o.history_penggunaan}</div></div>` : ''}
+            ${o.history_upgrading ? `<div class="info-item"><div class="info-label">Pernah Upgrade</div><div class="info-value" style="font-weight:400;font-size:14px;color:var(--text-sub)">${o.history_upgrading}</div></div>` : ''}
+            ${o.history_perbaikan ? `<div class="info-item"><div class="info-label">Pernah Perbaikan</div><div class="info-value" style="font-weight:400;font-size:14px;color:var(--text-sub)">${o.history_perbaikan}</div></div>` : ''}
+          </div>
+        </div>` : ''}
+      </div>
+
+      <!-- Tab: Inspeksi -->
+      <div class="tab-pane" id="tab-inspeksi">
+        <div class="two-col">
+          <div class="card detail-section">
+            <div class="card-header"><div class="card-title"><div class="icon"><i class="fa-solid fa-magnifying-glass" style="font-size:14px;"></i></div> Cek Awal</div></div>
+            <div class="insp-grid">${inspSection('awal')}</div>
+          </div>
+          <div class="card detail-section">
+            <div class="card-header"><div class="card-title"><div class="icon"><i class="fa-solid fa-clipboard-check" style="font-size:14px;color:var(--success);"></i></div> Cek Akhir</div></div>
+            <div class="insp-grid">${inspSection('akhir')}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Foto -->
+      <div class="tab-pane" id="tab-foto">
+        <div class="card detail-section">
+          <div class="card-header"><div class="card-title"><div class="icon"><i class="fa-solid fa-camera" style="font-size:14px;"></i></div> Foto Dokumentasi</div></div>
+          ${photosHTML}
+        </div>
+      </div>
+
+      <!-- Tab: Riwayat Status -->
+      <div class="tab-pane" id="tab-riwayat">
+        <div class="card detail-section">
+          <div class="card-header"><div class="card-title"><div class="icon"><i class="fa-solid fa-list-check" style="font-size:14px;"></i></div> Riwayat Status</div></div>
+          <div class="timeline">${tlHTML}</div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Terapkan class wa-buttons-row setelah render
+  const waRow = app.querySelector('.wa-buttons-row');
+  if (waRow) {
+    waRow.style.display = 'flex';
+    waRow.style.flexWrap = 'wrap';
+    waRow.style.gap = '10px';
+  }
+
+  // Init tabs
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+}
+
+// Lightbox
+function openLightbox(url) {
+  document.getElementById('lightboxImg').src = url;
+  document.getElementById('lightbox').classList.add('open');
+}
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+}
+document.getElementById('lightbox').addEventListener('click', function(e) {
+  if (e.target === this) closeLightbox();
+});
+
+init();
+</script>
+</body>
+</html>
